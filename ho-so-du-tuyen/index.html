@@ -156,7 +156,7 @@
 
         <div class="sub-title">Vị trí ứng tuyển</div>
         <div class="grid">
-          <div data-field="position1"><label class="field-label required" for="position1">Ưu tiên 1</label><input id="position1" type="text" maxlength="120" data-required><div class="error-text">Vui lòng nhập vị trí ứng tuyển.</div></div>
+          <div data-field="position1"><label class="field-label" for="position1">Ưu tiên 1</label><input id="position1" type="text" maxlength="120"></div>
           <div data-field="position2"><label class="field-label" for="position2">Ưu tiên 2</label><input id="position2" type="text" maxlength="120"></div>
         </div>
 
@@ -175,7 +175,7 @@
           <div><label class="field-label" for="ethnicity">Dân tộc</label><input id="ethnicity" type="text" maxlength="60" placeholder="Kinh"></div>
           <div><label class="field-label" for="religion">Tôn giáo</label><input id="religion" type="text" maxlength="60" placeholder="Không"></div>
           <div data-field="idNumber"><label class="field-label required" for="idNumber">Số CMND/CCCD</label><input id="idNumber" type="text" maxlength="20" inputmode="numeric" data-required><div class="error-text">Vui lòng nhập số CMND/CCCD.</div></div>
-          <div><label class="field-label" for="idIssueDate">Ngày cấp</label><input id="idIssueDate" type="date"></div>
+          <div data-field="idIssueDate"><label class="field-label required" for="idIssueDate">Ngày cấp</label><input id="idIssueDate" type="date" data-required><div class="error-text">Vui lòng chọn ngày cấp CMND/CCCD (không sau hôm nay).</div></div>
           <div><label class="field-label" for="idIssuePlace">Nơi cấp</label><input id="idIssuePlace" type="text" maxlength="120"></div>
         </div>
 
@@ -248,7 +248,7 @@
             <div class="choice-row"><label class="choice"><input type="radio" name="sportFreq" value="Thường xuyên">Thường xuyên</label><label class="choice"><input type="radio" name="sportFreq" value="Thỉnh thoảng">Thỉnh thoảng</label><label class="choice"><input type="radio" name="sportFreq" value="Khi thuận tiện">Khi thuận tiện</label></div></div>
         </div>
 
-        <div class="sub-title">Số điện thoại người thân / bạn bè<small>Vui lòng liệt kê 03 số. Ít nhất 1 số là bắt buộc.</small></div>
+        <div class="sub-title"><span class="required">Số điện thoại người thân / bạn bè</span><small>Vui lòng liệt kê 03 số. Ít nhất 1 số là bắt buộc.</small></div>
         <div class="rows" id="rows-phones"></div>
 
         <div class="sub-title">Bạn biết thông tin tuyển dụng của công ty chúng tôi qua</div>
@@ -383,6 +383,8 @@
       const def = REPEATERS[kind];
       const cards = [...$("rows-" + kind).children];
       cards.forEach((card, i) => { card.querySelector(".row-title").textContent = def.title + " " + (i + 1); });
+      // Số điện thoại người thân / bạn bè: số thứ nhất bắt buộc
+      if (kind === "phones") cards.forEach((card, i) => { const label = card.querySelector('[data-k="phone"]').closest("div").querySelector("label"); label.classList.toggle("required", i === 0); });
       const addButton = document.querySelector('[data-add="' + kind + '"]');
       if (addButton) addButton.disabled = cards.length >= def.max;
     }
@@ -528,8 +530,8 @@
       if (!data.fullName) mark("fullName");
       if (!data.dob) mark("dob");
       if (!data.gender) mark("gender");
-      if (!data.position1) mark("position1");
       if (!data.idNumber) mark("idNumber");
+      if (!data.idIssueDate || data.idIssueDate > new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)) mark("idIssueDate");
       if (!data.permanentAddress) mark("permanentAddress");
       const mobile = digits(data.mobile);
       if (mobile.length < 9 || mobile.length > 11) mark("mobile");
@@ -542,7 +544,7 @@
     }
     function updateProgress() {
       const data = collect();
-      const checks = [data.fullName, data.dob, data.gender, data.position1, data.idNumber, data.permanentAddress,
+      const checks = [data.fullName, data.dob, data.gender, data.idNumber, data.idIssueDate, data.permanentAddress,
         digits(data.mobile).length >= 9, data.phones.some(p => digits(p.phone).length >= 9), data.consent];
       const pct = Math.round(checks.filter(Boolean).length / checks.length * 100);
       $("progressBar").style.width = pct + "%"; $("progressPercent").textContent = pct + "%";

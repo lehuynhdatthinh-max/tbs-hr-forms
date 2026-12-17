@@ -11,7 +11,7 @@
  * - Nộp lại cùng submissionId (trang tự thử lại khi mất mạng) không tạo hồ sơ trùng.
  */
 var HSDT = {
-  VERSION: '1.1.0',
+  VERSION: '1.2.0',
   SHEET: 'Hồ sơ dự tuyển',
   FOLDER_NAME: 'Hồ sơ dự tuyển - Ảnh & chữ ký',
   FOLDER_PROP: 'HSDT_FOLDER_ID',
@@ -215,8 +215,8 @@ function hsdtSubmit_(raw) {
   if (!data.fullName) problems.push('Họ & tên');
   if (!data.dob) problems.push('Ngày sinh');
   if (!data.gender) problems.push('Giới tính');
-  if (!data.position1) problems.push('Vị trí ứng tuyển');
   if (!data.idNumber) problems.push('Số CMND/CCCD');
+  if (!data.idIssueDate) problems.push('Ngày cấp CMND/CCCD');
   if (!data.permanentAddress) problems.push('Địa chỉ thường trú');
   if (String(data.mobile || '').replace(/\D/g, '').length < 9) problems.push('Di động');
   if (data.consent !== true) problems.push('Xác nhận cam kết');
@@ -351,10 +351,10 @@ function hsdtNotify_(data, code, id) {
   try {
     MailApp.sendEmail({
       to: to,
-      subject: 'Hồ sơ dự tuyển mới: ' + data.fullName + ' – ' + data.position1 + ' (' + code + ')',
+      subject: 'Hồ sơ dự tuyển mới: ' + data.fullName + ' – ' + (data.position1 || data.position2 || 'chưa ghi vị trí') + ' (' + code + ')',
       htmlBody: '<p>Có hồ sơ dự tuyển mới.</p><ul>' +
         '<li><b>Họ tên:</b> ' + hsdtEsc_(data.fullName) + '</li>' +
-        '<li><b>Vị trí:</b> ' + hsdtEsc_(data.position1) + (data.position2 ? ' / ' + hsdtEsc_(data.position2) : '') + '</li>' +
+        '<li><b>Vị trí:</b> ' + hsdtEsc_([data.position1, data.position2].filter(String).join(' / ') || '(chưa ghi)') + '</li>' +
         '<li><b>Di động:</b> ' + hsdtEsc_(data.mobile) + '</li></ul>' +
         '<p><a href="' + hsdtEsc_(hsdtViewUrl_(id)) + '">Xem / in hồ sơ</a></p>'
     });
