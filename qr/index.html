@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#E45620">
+  <title>Tạo mã QR biểu mẫu</title>
+  <style>
+    :root{--primary:#E45620;--primary-d:#C24714;--accent:#4D4D4F;--border:#DADADC;--panel:#F2F2F3;--tint:#FFF6F1;--text:#1A1A1A;--muted:#6B6B6E}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--text);background:#fff;font-size:16px;line-height:1.5}
+    .topbar{background:#fff;border-bottom:3px solid var(--primary)}
+    .topbar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:66px;padding:7px 0;width:min(1180px,calc(100% - 32px));margin:0 auto}
+    .topbar-logo{display:block;height:52px;width:auto}
+    .back{color:var(--muted);font-size:14px}
+    main{width:min(1180px,calc(100% - 32px));margin:0 auto 56px}
+    .eyebrow{margin:24px 0 4px;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    h1{margin:0;color:var(--accent);font-size:26px;line-height:1.35}
+    .sub{margin:6px 0 20px;color:var(--muted)}
+    .layout{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+    .panel{border:1px solid var(--border);border-radius:14px;padding:18px;background:#fff}
+    .panel+.panel{margin-top:16px}
+    .panel h2{margin:0 0 12px;color:var(--accent);font-size:17px}
+    fieldset{border:0;margin:0;padding:0;min-width:0}
+    legend{padding:0;margin:0 0 6px;font-weight:700;color:var(--accent);font-size:14px}
+    .field{margin:0 0 12px}
+    .field:last-child{margin-bottom:0}
+    label.field-label{display:block;margin:0 0 4px;font-weight:700;font-size:14px;color:var(--accent)}
+    input[type=text],input[type=url],select{width:100%;min-height:42px;padding:8px 10px;border:1px solid #BDBDC0;border-radius:8px;font:inherit;font-size:15px;color:var(--text);background:#fff}
+    input:focus-visible,select:focus-visible,button:focus-visible{outline:none;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--accent)}
+    input.invalid{border-color:#DC2626;background:#FEF2F2}
+    .hint{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .err{margin:4px 0 0;color:#B91C1C;font-size:13px}
+    .row{display:flex;gap:8px;align-items:center}
+    .row>input{flex:1;min-width:0}
+    .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #BDBDC0;border-radius:10px;overflow:hidden}
+    .seg label{display:block;cursor:pointer}
+    .seg input{position:absolute;opacity:0;pointer-events:none}
+    .seg span{display:flex;align-items:center;justify-content:center;min-height:42px;padding:6px 8px;text-align:center;font-size:14px;font-weight:700;color:var(--accent);border-left:1px solid #BDBDC0;line-height:1.25}
+    .seg label:first-child span{border-left:0}
+    .seg input:checked+span{background:var(--primary);color:#fff}
+    .seg input:focus-visible+span{box-shadow:inset 0 0 0 3px var(--accent)}
+    .checks{display:grid;gap:8px}
+    .check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px}
+    .check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--primary);flex:none}
+    .form-box{border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px;background:#FCFCFC}
+    .form-box h3{margin:0 0 10px;font-size:15px;color:var(--primary-d)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid transparent;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none}
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-primary:hover{background:var(--primary-d)}
+    .btn-light{background:#fff;color:var(--accent);border-color:#BDBDC0}
+    .btn-light:hover{background:var(--panel)}
+    .btn-sm{min-height:36px;padding:6px 10px;font-size:13px}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .actions .wide{grid-column:1/-1}
+    .preview-wrap{position:sticky;top:12px}
+    .preview{display:flex;align-items:center;justify-content:center;padding:20px;border-radius:14px;background:var(--panel);min-height:420px}
+    .preview svg{display:block;width:100%;height:auto;max-height:calc(100vh - 170px);background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.14)}
+    .preview-cap{margin:8px 0 0;color:var(--muted);font-size:13px;text-align:center}
+    .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+    .toast.on{opacity:1}
+    #printArea{display:none}
+    @media(max-width:860px){
+      .layout{grid-template-columns:1fr}
+      .preview-wrap{position:static;order:-1}
+      .preview{min-height:0;padding:12px}
+      .preview svg{max-height:70vh}
+      .topbar-logo{height:44px}
+      h1{font-size:22px}
+    }
+    @media print{
+      body>*:not(#printArea){display:none!important}
+      #printArea{display:block}
+      #printArea svg{display:block;width:100%;height:100%}
+    }
+  </style>
+  <style id="pageStyle">@page{size:A4 portrait;margin:0}</style>
+</head>
+<body>
+  <header class="topbar"><div class="topbar-in"><img class="topbar-logo" src="../images/logo.png" alt="TBS Logistics" width="89" height="52"><a class="back" href="../">← Biểu mẫu nhân sự</a></div></header>
+  <main>
+    <p class="eyebrow">TBS Logistics · Phòng HCNS</p>
+    <h1>Tạo mã QR biểu mẫu</h1>
+    <p class="sub">Tạo mã QR cho Hồ sơ dự tuyển và Phỏng vấn nghỉ việc, theo màu thương hiệu TBS. Tải về hoặc in ngay để dán tại văn phòng, bảng tin, quầy tiếp nhận.</p>
+
+    <div class="layout">
+      <div>
+        <section class="panel">
+          <h2>1. Chọn biểu mẫu</h2>
+          <div class="seg" role="radiogroup" aria-label="Biểu mẫu">
+            <label><input type="radio" name="which" value="hsdt" checked><span>Hồ sơ dự tuyển</span></label>
+            <label><input type="radio" name="which" value="exit"><span>Phỏng vấn nghỉ việc</span></label>
+            <label><input type="radio" name="which" value="both"><span>Cả hai</span></label>
+          </div>
+          <div id="formBoxes"></div>
+        </section>
+
+        <section class="panel">
+          <h2>2. Kiểu mã</h2>
+          <div class="field">
+            <fieldset>
+              <legend>Màu mã</legend>
+              <div class="seg">
+                <label><input type="radio" name="color" value="#4D4D4F" checked><span>Xám than</span></label>
+                <label><input type="radio" name="color" value="#1A1A1A"><span>Đen</span></label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="field">
+            <fieldset>
+              <legend>Kiểu chấm</legend>
+              <div class="seg">
+                <label><input type="radio" name="dots" value="square" checked><span>Vuông</span></label>
+                <label><input type="radio" name="dots" value="round"><span>Bo góc</span></label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="optEyes" checked><span>Ba góc định vị màu cam TBS</span></label>
+            <label class="check"><input type="checkbox" id="optLogo" checked><span>Logo TBS ở giữa mã</span></label>
+            <label class="check"><input type="checkbox" id="optUrl" checked><span>In đường link dưới mã (cho người không quét được)</span></label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>3. Khổ in và tải về</h2>
+          <div class="field">
+            <fieldset>
+              <legend>Khổ giấy</legend>
+              <div class="seg" id="paperSeg">
+                <label><input type="radio" name="paper" value="A4" checked><span>A4</span></label>
+                <label><input type="radio" name="paper" value="A5"><span>A5</span></label>
+                <label><input type="radio" name="paper" value="A6"><span>A6</span></label>
+              </div>
+            </fieldset>
+            <p class="hint" id="paperHint"></p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary wide" type="button" id="printBtn">🖨 In / Lưu PDF</button>
+            <button class="btn btn-light wide" type="button" id="sheetPngBtn">Tải bảng in (PNG)</button>
+            <button class="btn btn-light" type="button" id="qrPngBtn">Tải mã QR (PNG)</button>
+            <button class="btn btn-light" type="button" id="qrSvgBtn">Tải mã QR (SVG)</button>
+          </div>
+          <p class="hint">Khi in, chọn <b>Kích thước thực tế / 100%</b> và tắt <b>Đầu trang và chân trang</b>. Mã QR (PNG/SVG) chỉ gồm mã, để chèn vào tài liệu khác.</p>
+        </section>
+      </div>
+
+      <div class="preview-wrap">
+        <div class="preview" id="preview" aria-live="polite"></div>
+        <p class="preview-cap" id="previewCap"></p>
+      </div>
+    </div>
+  </main>
+  <div id="printArea"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="qrcode.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const SITE = new URL("../", location.href).href;
+    const FORMS = {
+      hsdt: { name: "Hồ sơ dự tuyển", path: "ho-so-du-tuyen/", code: "TBSL-NS-QT01-BM02", file: "Ho-so-du-tuyen",
+        title: "HỒ SƠ DỰ TUYỂN", line: "Quét mã để điền hồ sơ dự tuyển trên điện thoại", extra: "" },
+      exit: { name: "Phỏng vấn nghỉ việc", path: "exit/", code: "TBSL-NS-QT03-BM05", file: "Phong-van-nghi-viec",
+        title: "PHỎNG VẤN NGHỈ VIỆC", line: "Quét mã để điền phiếu phỏng vấn nghỉ việc", extra: "" }
+    };
+    const PAPER = { A4: [210, 297], A5: [148, 210], A6: [105, 148] };
+    const ORANGE = "#E45620", CHARCOAL = "#4D4D4F", INK = "#1A1A1A", GRAY = "#6B6B6E", LINE = "#DADADC";
+    const STORE = "tbs-hr-qr-v1";
+
+    const state = { which: "hsdt", color: CHARCOAL, dots: "square", eyes: true, logo: true, url: true, paper: "A4", forms: {} };
+    Object.keys(FORMS).forEach(k => { state.forms[k] = { link: SITE + FORMS[k].path, title: FORMS[k].title, line: FORMS[k].line, extra: FORMS[k].extra }; });
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (saved) {
+        ["which", "color", "dots", "eyes", "logo", "url", "paper"].forEach(k => { if (k in saved) state[k] = saved[k]; });
+        Object.keys(FORMS).forEach(k => { if (saved.forms && saved.forms[k]) Object.assign(state.forms[k], saved.forms[k]); });
+      }
+    } catch (e) { /* bộ nhớ trình duyệt không dùng được: dùng mặc định */ }
+    function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+    const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 3500); }
+    function validLink(v) { try { const u = new URL(v); return u.protocol === "https:" || u.protocol === "http:"; } catch (e) { return false; } }
+    const selected = () => state.which === "both" ? ["hsdt", "exit"] : [state.which];
+
+    /* ---------- Logo: thu nhỏ một lần, nhúng dạng data URL (in, SVG, PNG đều dùng được) ---------- */
+    let LOGO = null; // { href, ratio }
+    function loadLogo() {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const w = 640, h = Math.round(w * img.naturalHeight / img.naturalWidth);
+          const c = document.createElement("canvas"); c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          LOGO = { href: c.toDataURL("image/png"), ratio: img.naturalWidth / img.naturalHeight };
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = "../images/logo.png";
+      });
+    }
+
+    /* ---------- Mã QR ---------- */
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    function makeQr(text, withLogo) {
+      const q = qrcode(0, withLogo ? "H" : "M"); // có logo che giữa: mức sửa lỗi cao nhất (30%)
+      q.addData(text, "Byte"); q.make();
+      return q;
+    }
+
+    // Vẽ mã (gồm 4 ô lề trắng) vào hình vuông (x, y, size). Trả về chuỗi SVG.
+    function qrSvg(q, x, y, size) {
+      const n = q.getModuleCount(), quiet = 4, cell = size / (n + quiet * 2);
+      const ox = x + quiet * cell, oy = y + quiet * cell;
+      const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+      // Ô dành cho logo (giữa mã), bỏ các chấm nằm dưới logo cho gọn
+      let hole = null;
+      if (state.logo && LOGO) {
+        const w = Math.round(n * 0.30), h = Math.max(3, Math.round(w / LOGO.ratio) + 2);
+        const bw = w + 2;
+        hole = { c0: Math.floor((n - bw) / 2), r0: Math.floor((n - h) / 2), w: bw, h: h };
+      }
+      const inHole = (r, c) => hole && r >= hole.r0 && r < hole.r0 + hole.h && c >= hole.c0 && c < hole.c0 + hole.w;
+      let d = "";
+      const f = v => +v.toFixed(3);
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (!q.isDark(r, c) || inFinder(r, c) || inHole(r, c)) continue;
+        const px = ox + c * cell, py = oy + r * cell;
+        if (state.dots === "round") {
+          // ô vuông bo góc, đủ kích thước ô (chấm tròn nhỏ có khe hở làm máy quét khó đọc)
+          const rr = cell * 0.3, e = cell - 2 * rr;
+          d += `M${f(px + rr)} ${f(py)}h${f(e)}a${f(rr)} ${f(rr)} 0 0 1 ${f(rr)} ${f(rr)}v${f(e)}a${f(rr)} ${f(rr)} 0 0 1 ${f(-rr)} ${f(rr)}h${f(-e)}a${f(rr)} ${f(rr)} 0 0 1 ${f(-rr)} ${f(-rr)}v${f(-e)}a${f(rr)} ${f(rr)} 0 0 1 ${f(rr)} ${f(-rr)}z`;
+        } else {
+          d += `M${f(px)} ${f(py)}h${f(cell + 0.02)}v${f(cell + 0.02)}h${f(-cell - 0.02)}z`;
+        }
+      }
+      let out = `<rect x="${f(x)}" y="${f(y)}" width="${f(size)}" height="${f(size)}" fill="#fff"/>`;
+      out += `<path d="${d}" fill="${state.color}"${state.dots === "square" ? ' shape-rendering="crispEdges"' : ""}/>`;
+      const eye = state.eyes ? ORANGE : state.color;
+      const round = state.dots === "round";
+      [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([r, c]) => {
+        const ex = ox + c * cell, ey = oy + r * cell;
+        // vòng ngoài 7x7 (dày 1 ô) + lõi 3x3
+        out += `<rect x="${f(ex + cell / 2)}" y="${f(ey + cell / 2)}" width="${f(cell * 6)}" height="${f(cell * 6)}" rx="${round ? f(cell * 1.6) : 0}" fill="none" stroke="${eye}" stroke-width="${f(cell)}"/>`;
+        out += `<rect x="${f(ex + cell * 2)}" y="${f(ey + cell * 2)}" width="${f(cell * 3)}" height="${f(cell * 3)}" rx="${round ? f(cell * 0.9) : 0}" fill="${state.eyes ? CHARCOAL : state.color}"/>`;
+      });
+      if (hole) {
+        const hx = ox + hole.c0 * cell, hy = oy + hole.r0 * cell, hw = hole.w * cell, hh = hole.h * cell;
+        const lw = hw - cell * 1.6, lh = lw / LOGO.ratio;
+        out += `<rect x="${f(hx)}" y="${f(hy)}" width="${f(hw)}" height="${f(hh)}" rx="${f(cell)}" fill="#fff"/>`;
+        out += `<image href="${LOGO.href}" x="${f(hx + (hw - lw) / 2)}" y="${f(hy + (hh - lh) / 2)}" width="${f(lw)}" height="${f(lh)}" preserveAspectRatio="xMidYMid meet"/>`;
+      }
+      return out;
+    }
+
+    /* ---------- Bảng in: thiết kế theo khung 1000 x (1000·√2) ---------- */
+    const measureCtx = document.createElement("canvas").getContext("2d");
+    function wrap(text, size, weight, maxW) {
+      measureCtx.font = `${weight} ${size}px Arial, "Liberation Sans", Helvetica, sans-serif`;
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean), lines = [];
+      let cur = "";
+      words.forEach(w => {
+        const t = cur ? cur + " " + w : w;
+        if (measureCtx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+      });
+      if (cur) lines.push(cur);
+      return lines;
+    }
+    const FONT = `font-family="Arial, 'Liberation Sans', Helvetica, sans-serif"`;
+    function textLines(lines, x, y, size, lh, attrs) {
+      return lines.map((l, i) => `<text x="${x}" y="${(y + i * lh).toFixed(1)}" font-size="${size}" ${FONT} ${attrs}>${esc(l)}</text>`).join("");
+    }
+
+    function poster(key) {
+      const meta = FORMS[key], s = state.forms[key];
+      const W = 1000, H = Math.round(1000 * Math.SQRT2), M = 64, inner = W - 2 * M;
+      let out = `<rect width="${W}" height="${H}" fill="#fff"/>`;
+      // Đầu trang: logo màu góc trái + đường kẻ cam
+      const logoH = 96;
+      if (LOGO) out += `<image href="${LOGO.href}" x="${M}" y="${M}" width="${(logoH * LOGO.ratio).toFixed(1)}" height="${logoH}"/>`;
+      out += `<text x="${W - M}" y="${M + 42}" font-size="22" font-weight="700" fill="${CHARCOAL}" text-anchor="end" ${FONT}>PHÒNG HÀNH CHÍNH NHÂN SỰ</text>`;
+      out += `<text x="${W - M}" y="${M + 76}" font-size="22" fill="${GRAY}" text-anchor="end" ${FONT}>${esc(meta.code)}</text>`;
+      const divY = M + logoH + 28;
+      out += `<rect x="${M}" y="${divY}" width="${inner}" height="6" fill="${ORANGE}"/>`;
+      // Chân trang + dải GE ở góc phải dưới (không đặt gì đè lên)
+      const footY = H - M;
+      out += `<rect x="${M}" y="${footY - 46}" width="${inner - 250}" height="2" fill="${LINE}"/>`;
+      out += `<text x="${M}" y="${footY - 8}" font-size="21" fill="${GRAY}" ${FONT}>TBS LOGISTICS | ${esc(meta.code)} | Lưu hành nội bộ</text>`;
+      [[230, "#FCB813"], [196, "#F6921E"], [162, "#F05A22"]].forEach(([r, col]) => {
+        out += `<path d="M${W - r} ${H} A${r} ${r} 0 0 1 ${W} ${H - r}" fill="none" stroke="${col}" stroke-width="22"/>`;
+      });
+
+      // Nội dung giữa: tiêu đề, hướng dẫn, dòng thêm, mã, link — căn giữa theo chiều dọc
+      let tSize = 80, tLines = wrap(s.title.toUpperCase(), tSize, "bold", inner);
+      for (let size = 80; size >= 50; size -= 4) { const l = wrap(s.title.toUpperCase(), size, "bold", inner); if (l.length === 1) { tSize = size; tLines = l; break; } }
+      if (tLines.length > 1) { for (let size = 80; size >= 44; size -= 4) { const l = wrap(s.title.toUpperCase(), size, "bold", inner); tSize = size; tLines = l; if (l.length <= 2) break; } }
+      const tLH = tSize * 1.4;
+      const lSize = 36, lLines = s.line ? wrap(s.line, lSize, "normal", inner) : [], lLH = lSize * 1.35;
+      const xSize = 32, xLines = s.extra ? wrap(s.extra, xSize, "bold", inner) : [], xLH = xSize * 1.35;
+      const urlText = s.link.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      const uSize = 22, uLines = state.url ? wrap(urlText.replace(/\//g, "/\u200b"), uSize, "normal", inner).map(l => l.replace(/\u200b/g, "")) : [], uLH = uSize * 1.35;
+      const textH = tLines.length * tLH + (lLines.length ? 14 + lLines.length * lLH : 0) + (xLines.length ? 10 + xLines.length * xLH : 0);
+      const top = divY + 40, bottom = footY - 46 - 34;
+      const afterQr = uLines.length ? 22 + uLines.length * uLH : 0;
+      const qrSize = Math.max(240, Math.min(640, inner, bottom - top - textH - 44 - afterQr));
+      const blockH = textH + 44 + qrSize + afterQr;
+      let y = top + Math.max(0, (bottom - top - blockH) / 2);
+      out += textLines(tLines, W / 2, y + tSize * 0.92, tSize, tLH, `font-weight="700" fill="${ORANGE}" text-anchor="middle"`);
+      y += tLines.length * tLH;
+      if (lLines.length) { y += 14; out += textLines(lLines, W / 2, y + lSize * 0.9, lSize, lLH, `fill="${CHARCOAL}" text-anchor="middle"`); y += lLines.length * lLH; }
+      if (xLines.length) { y += 10; out += textLines(xLines, W / 2, y + xSize * 0.9, xSize, xLH, `font-weight="700" fill="${INK}" text-anchor="middle"`); y += xLines.length * xLH; }
+      y += 44;
+      const qx = (W - qrSize) / 2;
+      out += `<rect x="${(qx - 14).toFixed(1)}" y="${(y - 14).toFixed(1)}" width="${(qrSize + 28).toFixed(1)}" height="${(qrSize + 28).toFixed(1)}" rx="26" fill="#fff" stroke="${LINE}" stroke-width="3"/>`;
+      out += qrSvg(makeQr(s.link, state.logo && LOGO), qx, y, qrSize);
+      y += qrSize;
+      if (uLines.length) { y += 22; out += textLines(uLines, W / 2, y + uSize * 0.9, uSize, uLH, `fill="${GRAY}" text-anchor="middle"`); }
+      return { W, H, body: out };
+    }
+
+    // Cả tờ giấy: 1 biểu mẫu = dọc; 2 biểu mẫu = ngang, mỗi nửa một bảng (A4 ngang = 2 x A5, A5 ngang = 2 x A6)
+    function sheet() {
+      const keys = selected();
+      if (keys.length === 1) {
+        const p = poster(keys[0]);
+        return { w: PAPER[state.paper][0], h: PAPER[state.paper][1], landscape: false,
+          svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${p.W} ${p.H}">${p.body}</svg>` };
+      }
+      const a = poster(keys[0]), b = poster(keys[1]);
+      const [pw, ph] = PAPER[state.paper];
+      return { w: ph, h: pw, landscape: true,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${a.W * 2} ${a.H}"><svg x="0" y="0" width="${a.W}" height="${a.H}" viewBox="0 0 ${a.W} ${a.H}">${a.body}</svg>` +
+          `<svg x="${a.W}" y="0" width="${b.W}" height="${b.H}" viewBox="0 0 ${b.W} ${b.H}">${b.body}</svg>` +
+          `<line x1="${a.W}" y1="24" x2="${a.W}" y2="${a.H - 24}" stroke="#BDBDC0" stroke-width="2" stroke-dasharray="10 10"/></svg>` };
+    }
+
+    function qrOnlySvg(key) {
+      const size = 1000;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${qrSvg(makeQr(state.forms[key].link, state.logo && LOGO), 0, 0, size)}</svg>`;
+    }
+
+    /* ---------- Giao diện ---------- */
+    function renderBoxes() {
+      $("formBoxes").innerHTML = selected().map(k => {
+        const s = state.forms[k];
+        return `<div class="form-box" data-form="${k}"><h3>${esc(FORMS[k].name)}</h3>
+          <div class="field"><label class="field-label" for="link_${k}">Đường link</label>
+            <div class="row"><input type="url" id="link_${k}" data-k="link" value="${esc(s.link)}" inputmode="url" spellcheck="false"><button class="btn btn-light btn-sm" type="button" data-reset="${k}" title="Dùng link mặc định của biểu mẫu">Mặc định</button></div>
+            <p class="err" id="linkErr_${k}" hidden>Link phải bắt đầu bằng https://</p></div>
+          <div class="field"><label class="field-label" for="title_${k}">Tiêu đề</label><input type="text" id="title_${k}" data-k="title" value="${esc(s.title)}" maxlength="60"></div>
+          <div class="field"><label class="field-label" for="line_${k}">Dòng hướng dẫn</label><input type="text" id="line_${k}" data-k="line" value="${esc(s.line)}" maxlength="120"></div>
+          <div class="field"><label class="field-label" for="extra_${k}">Dòng thêm <span style="font-weight:400;color:var(--muted)">(không bắt buộc)</span></label><input type="text" id="extra_${k}" data-k="extra" value="${esc(s.extra)}" maxlength="100" placeholder="VD: Liên hệ Phòng HCNS – Tầng 2"></div>
+        </div>`;
+      }).join("");
+      $("formBoxes").querySelectorAll(".form-box").forEach(box => {
+        const k = box.dataset.form;
+        box.querySelectorAll("input[data-k]").forEach(inp => inp.addEventListener("input", () => {
+          state.forms[k][inp.dataset.k] = inp.value;
+          if (inp.dataset.k === "link") { const okLink = validLink(inp.value.trim()); inp.classList.toggle("invalid", !okLink); $("linkErr_" + k).hidden = okLink; if (!okLink) { setButtons(); return; } state.forms[k].link = inp.value.trim(); }
+          schedule();
+        }));
+        box.querySelector("[data-reset]").addEventListener("click", () => {
+          state.forms[k] = { link: SITE + FORMS[k].path, title: FORMS[k].title, line: FORMS[k].line, extra: "" };
+          renderBoxes(); render();
+        });
+      });
+    }
+
+    function syncControls() {
+      document.querySelectorAll('input[name="which"]').forEach(i => { i.checked = i.value === state.which; });
+      document.querySelectorAll('input[name="color"]').forEach(i => { i.checked = i.value === state.color; });
+      document.querySelectorAll('input[name="dots"]').forEach(i => { i.checked = i.value === state.dots; });
+      document.querySelectorAll('input[name="paper"]').forEach(i => { i.checked = i.value === state.paper; });
+      $("optEyes").checked = state.eyes; $("optLogo").checked = state.logo; $("optUrl").checked = state.url;
+      // 2 biểu mẫu trên một tờ: không có A6 (quá nhỏ để chia đôi)
+      const a6 = document.querySelector('input[name="paper"][value="A6"]');
+      a6.disabled = state.which === "both"; a6.parentElement.style.opacity = a6.disabled ? .45 : 1;
+      if (a6.disabled && state.paper === "A6") { state.paper = "A5"; document.querySelector('input[name="paper"][value="A5"]').checked = true; }
+    }
+
+    function paperText() {
+      const [w, h] = PAPER[state.paper];
+      if (state.which === "both") return `Hai bảng trên một tờ ${state.paper} ngang (${h} × ${w} mm), mỗi bảng khổ ${state.paper === "A4" ? "A5" : "A6"}; cắt theo đường nét đứt.`;
+      return `Một bảng khổ ${state.paper} dọc (${w} × ${h} mm).`;
+    }
+
+    let current = null;
+    function render() {
+      syncControls();
+      current = sheet();
+      $("preview").innerHTML = current.svg;
+      $("paperHint").textContent = paperText();
+      $("previewCap").textContent = "Xem trước · " + paperText();
+      setButtons();
+      save();
+    }
+    // Tắt các nút tải / in khi có link chưa hợp lệ (kể cả link đang gõ dở)
+    function setButtons() {
+      const bad = selected().some(k => !validLink(state.forms[k].link)) || !!document.querySelector("#formBoxes input.invalid");
+      ["printBtn", "sheetPngBtn", "qrPngBtn", "qrSvgBtn"].forEach(id => { $(id).disabled = bad; });
+    }
+    function schedule() { clearTimeout(schedule.t); schedule.t = setTimeout(render, 120); }
+
+    /* ---------- Tải về / In ---------- */
+    function download(blob, name) {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    function svgToPng(svg, wPx, hPx) {
+      return new Promise((resolve, reject) => {
+        const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+        doc.documentElement.setAttribute("width", wPx); doc.documentElement.setAttribute("height", hPx);
+        const sized = new XMLSerializer().serializeToString(doc);
+        const url = URL.createObjectURL(new Blob([sized], { type: "image/svg+xml;charset=utf-8" }));
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas"); c.width = wPx; c.height = hPx;
+          const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, wPx, hPx); ctx.drawImage(img, 0, 0, wPx, hPx);
+          URL.revokeObjectURL(url);
+          c.toBlob(b => b ? resolve(b) : reject(new Error("Không tạo được ảnh.")), "image/png");
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Không tạo được ảnh.")); };
+        img.src = url;
+      });
+    }
+    const sheetName = () => (state.which === "both" ? "Bang-QR-2-bieu-mau" : "Bang-QR-" + FORMS[state.which].file) + "-" + state.paper;
+
+    $("printBtn").addEventListener("click", () => {
+      const s = sheet();
+      $("pageStyle").textContent = `@page{size:${state.paper} ${s.landscape ? "landscape" : "portrait"};margin:0}#printArea{width:${s.w}mm;height:${s.h}mm}`;
+      $("printArea").innerHTML = s.svg;
+      setTimeout(() => window.print(), 250);
+    });
+    $("sheetPngBtn").addEventListener("click", async () => {
+      const s = sheet(), dpi = 300;
+      try { download(await svgToPng(s.svg, Math.round(s.w / 25.4 * dpi), Math.round(s.h / 25.4 * dpi)), sheetName() + ".png"); toast("Đã tải bảng in (300 dpi)."); }
+      catch (e) { toast(e.message); }
+    });
+    $("qrPngBtn").addEventListener("click", async () => {
+      try {
+        for (const k of selected()) download(await svgToPng(qrOnlySvg(k), 1200, 1200), "QR-" + FORMS[k].file + ".png");
+        toast(selected().length > 1 ? "Đã tải 2 mã QR." : "Đã tải mã QR.");
+      } catch (e) { toast(e.message); }
+    });
+    $("qrSvgBtn").addEventListener("click", () => {
+      selected().forEach(k => download(new Blob([qrOnlySvg(k)], { type: "image/svg+xml" }), "QR-" + FORMS[k].file + ".svg"));
+      toast(selected().length > 1 ? "Đã tải 2 mã QR (SVG)." : "Đã tải mã QR (SVG).");
+    });
+
+    document.querySelectorAll('input[name="which"]').forEach(i => i.addEventListener("change", () => { state.which = i.value; renderBoxes(); render(); }));
+    document.querySelectorAll('input[name="color"]').forEach(i => i.addEventListener("change", () => { state.color = i.value; render(); }));
+    document.querySelectorAll('input[name="dots"]').forEach(i => i.addEventListener("change", () => { state.dots = i.value; render(); }));
+    document.querySelectorAll('input[name="paper"]').forEach(i => i.addEventListener("change", () => { state.paper = i.value; render(); }));
+    $("optEyes").addEventListener("change", e => { state.eyes = e.target.checked; render(); });
+    $("optLogo").addEventListener("change", e => { state.logo = e.target.checked; render(); });
+    $("optUrl").addEventListener("change", e => { state.url = e.target.checked; render(); });
+
+    renderBoxes(); render();
+    loadLogo().then(render);
+    window.tbsQr = { state, sheet, qrOnlySvg, svgToPng, render, ready: () => !!LOGO };
+  })();
+  </script>
+</body>
+</html>
